@@ -7,7 +7,7 @@ const isStaging = window.location.hostname.includes('-dev.')
 export default function App() {
   const [user, setUser] = useState(null)
 
-  // Light and dark mode preference
+  // Light and Dark Mode (saved in the browser)
   const [theme, setTheme] = useState(
     () => localStorage.getItem('bangkatanaw-theme') || 'light'
   )
@@ -20,6 +20,19 @@ export default function App() {
   // Login
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+
+  // Quick demo login buttons for instructor testing
+  function fillPortOfficer() {
+    setEmail('officer@bangkatanaw.com')
+    setPassword('Port@12345')
+    setError('')
+  }
+
+  function fillBoatOperator() {
+    setEmail('operator@bangkatanaw.com')
+    setPassword('Boat@12345')
+    setError('')
+  }
 
   // Boats
   const [boats, setBoats] = useState([])
@@ -47,24 +60,6 @@ export default function App() {
   const [passengerSearch, setPassengerSearch] = useState('')
   const [passengerPage, setPassengerPage] = useState(1)
   const passengersPerPage = 20
-
-  // Profile
-  const [profileName, setProfileName] = useState('')
-  const [profileEmail, setProfileEmail] = useState('')
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-
-  // Port Officer user management
-  const [managedUsers, setManagedUsers] = useState([])
-  const [newUserName, setNewUserName] = useState('')
-  const [newUserEmail, setNewUserEmail] = useState('')
-  const [newUserPassword, setNewUserPassword] = useState('')
-  const [newUserRole, setNewUserRole] = useState('boat_operator')
-  const [editingUserId, setEditingUserId] = useState(null)
-  const [editingUserName, setEditingUserName] = useState('')
-  const [editingUserEmail, setEditingUserEmail] = useState('')
-  const [editingUserRole, setEditingUserRole] = useState('boat_operator')
-  const [editingUserPassword, setEditingUserPassword] = useState('')
 
   // General
   const [error, setError] = useState('')
@@ -94,12 +89,9 @@ export default function App() {
   // Load data after login
   useEffect(() => {
     if (user) {
-      setProfileName(user.full_name || '')
-      setProfileEmail(user.email || '')
       loadBoats()
       loadTrips()
       loadPassengers()
-      if (user.role === 'port_officer') loadUsers()
     }
   }, [user])
 
@@ -126,103 +118,6 @@ export default function App() {
       const result = await api.get('passengers.php')
       setPassengers(result.passengers || [])
       setPassengerPage(1)
-    } catch (e) {
-      setError(e.message)
-    }
-  }
-
-  async function loadUsers() {
-    try {
-      const result = await api.get('users.php')
-      setManagedUsers(result.users || [])
-    } catch (e) {
-      setError(e.message)
-    }
-  }
-
-  async function handleProfileSubmit(e) {
-    e.preventDefault()
-    setError('')
-    setSuccess('')
-    try {
-      const result = await api.put('profile.php', {
-        full_name: profileName,
-        email: profileEmail,
-        current_password: currentPassword,
-        new_password: newPassword
-      })
-      setUser(result.user)
-      setProfileName(result.user.full_name)
-      setProfileEmail(result.user.email)
-      setCurrentPassword('')
-      setNewPassword('')
-      setSuccess('Profile updated successfully!')
-    } catch (e) {
-      setError(e.message)
-    }
-  }
-
-  function resetManagedUserForm() {
-    setNewUserName('')
-    setNewUserEmail('')
-    setNewUserPassword('')
-    setNewUserRole('boat_operator')
-  }
-
-  async function handleCreateUser(e) {
-    e.preventDefault()
-    setError('')
-    setSuccess('')
-    try {
-      await api.post('users.php', {
-        full_name: newUserName,
-        email: newUserEmail,
-        password: newUserPassword,
-        role: newUserRole
-      })
-      resetManagedUserForm()
-      await loadUsers()
-      setSuccess('User account created successfully!')
-    } catch (e) {
-      setError(e.message)
-    }
-  }
-
-  function startEditUser(account) {
-    setEditingUserId(account.id)
-    setEditingUserName(account.full_name)
-    setEditingUserEmail(account.email)
-    setEditingUserRole(account.role)
-    setEditingUserPassword('')
-  }
-
-  async function saveManagedUser(id) {
-    setError('')
-    setSuccess('')
-    try {
-      await api.put(`users.php?id=${id}`, {
-        full_name: editingUserName,
-        email: editingUserEmail,
-        role: editingUserRole,
-        password: editingUserPassword
-      })
-      setEditingUserId(null)
-      setEditingUserPassword('')
-      await loadUsers()
-      setSuccess('User account updated successfully!')
-    } catch (e) {
-      setError(e.message)
-    }
-  }
-
-  async function deleteManagedUser(account) {
-    if (!confirm(`Delete the account for ${account.full_name}? This cannot be undone.`)) return
-    setError('')
-    setSuccess('')
-    try {
-      await api.del(`users.php?id=${account.id}`)
-      await loadUsers()
-      setSuccess('User account deleted successfully!')
     } catch (e) {
       setError(e.message)
     }
@@ -592,46 +487,38 @@ export default function App() {
     <div className={user ? 'app-shell' : 'login-shell'}>
       {user && (
         <aside className="sidebar">
-          <div className="sidebar-brand">
-            <div className="brand-mark">BT</div>
-            <div>
-              <strong>BangkaTanaw</strong>
-              <span>Passenger Manifest</span>
-            </div>
+          <div className="brand-mark">
+            <div className="brand-icon">⚓</div>
+            <h2>BangkaTanaw</h2>
+            <p>Pump Boat Passenger<br />Manifest System</p>
           </div>
-
-          <p className="sidebar-label">WORKSPACE</p>
-          <nav className="sidebar-nav">
-            <a href="#dashboard">Overview</a>
-            <a href="#boats">Boat Management</a>
-            <a href="#trips">Trip Management</a>
-            <a href="#passengers">Passenger Manifest</a>
-            <a href="#profile">My Profile</a>
-            {isOfficer && <a href="#users">User Management</a>}
+          <nav className="side-nav">
+            <a className="active" href="#dashboard">▦ <span>Dashboard</span></a>
+            <a href="#boats">⛴ <span>Boats</span></a>
+            <a href="#trips">▣ <span>Trips</span></a>
+            <a href="#passengers">♟ <span>Passengers</span></a>
+            <a href="#passengers">▤ <span>Manifest</span></a>
           </nav>
-
-          <div className="sidebar-note">
-            <span className="sidebar-note-icon">⚓</span>
-            <strong>Safe journeys start here.</strong>
-            <span>Keep every trip organized and every passenger accounted for.</span>
-          </div>
+          <button className="sidebar-logout" onClick={handleLogout}>↪ <span>Logout</span></button>
         </aside>
       )}
-
-      <main className={`wrap ${user ? 'dashboard-main' : 'login-main'}`}>
-        <div className="topbar">
-          <div className="topbar-brand">
-            <span className="topbar-mark">BT</span>
-            <span>BangkaTanaw</span>
-          </div>
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
-          >
-            {theme === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode'}
-          </button>
+      <main className={user ? 'app-main' : 'login-card'}>
+      <div className="topbar">
+        {user && <div><span className="eyebrow">PUMP BOAT MANAGEMENT</span><h1>Dashboard</h1></div>}
+        <div className="theme-switch">
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={() =>
+            setTheme((current) => current === 'light' ? 'dark' : 'light')
+          }
+          aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+        >
+          {theme === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode'}
+        </button>
         </div>
+        {user && <div className="user-chip"><span className="avatar">{(user.full_name || 'U').charAt(0).toUpperCase()}</span><span><strong>{user.full_name}</strong><small>{isOperator ? 'Boat Operator' : 'Port Officer'}</small></span></div>}
+      </div>
 
       {isStaging && (
         <div className="staging">
@@ -672,6 +559,24 @@ export default function App() {
               />
             </div>
 
+            <div className="demo-login">
+              <p>Quick Demo Login</p>
+              <button
+                type="button"
+                className="ghost"
+                onClick={fillPortOfficer}
+              >
+                Port Officer Demo
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={fillBoatOperator}
+              >
+                Boat Operator Demo
+              </button>
+            </div>
+
             {error && <p className="error">{error}</p>}
 
             <button type="submit" disabled={submitting}>
@@ -681,159 +586,27 @@ export default function App() {
         </section>
       ) : (
         <section>
-          <h1>BangkaTanaw</h1>
+          <section className="hero-banner" id="dashboard">
+            <div><span className="hero-kicker">WELCOME ABOARD</span><h2>Welcome back, {isOperator ? 'Boat Operator' : 'Port Officer'}!</h2><p>BangkaTanaw — Safe, Organized, and Reliable Boat Travel</p></div>
+            <div className="hero-boat" aria-hidden="true">⛴</div>
+          </section>
 
-          <p className="muted">
-            Welcome, {user.full_name}!
-          </p>
-
-          <div id="dashboard" className="dashboard-heading">
-            <div>
-              <p className="eyebrow">YOUR WORKSPACE</p>
-              <h2>
-                {isOperator
-                  ? 'Boat Operator Dashboard'
-                  : 'Port Officer Dashboard'}
-              </h2>
-              <p className="muted">Welcome back, {user.full_name}. Here's your operations overview.</p>
-            </div>
-            <div className="user-chip">
-              <span className="user-avatar">{(user.full_name || 'U').charAt(0).toUpperCase()}</span>
-              <span>
-                <strong>{user.full_name}</strong>
-                <small>{user.role.replace('_', ' ')}</small>
-              </span>
-            </div>
+          <div className="stats-grid">
+            <article className="stat-card boats-stat"><span className="stat-icon">⛴</span><div><p>Total Boats</p><strong>{boats.length}</strong></div></article>
+            <article className="stat-card trips-stat"><span className="stat-icon">▣</span><div><p>Total Trips</p><strong>{trips.length}</strong></div></article>
+            <article className="stat-card passengers-stat"><span className="stat-icon">♟</span><div><p>Total Passengers</p><strong>{passengers.length}</strong></div></article>
+            <article className="stat-card approved-stat"><span className="stat-icon">✓</span><div><p>Approved Trips</p><strong>{trips.filter((trip) => trip.status === 'approved').length}</strong></div></article>
           </div>
 
-          <div className="summary-grid">
-            <article className="summary-card">
-              <span className="summary-icon">⛴</span>
-              <span className="summary-label">Registered Boats</span>
-              <strong>{boats.length}</strong>
-            </article>
-            <article className="summary-card">
-              <span className="summary-icon">🧭</span>
-              <span className="summary-label">Total Trips</span>
-              <strong>{trips.length}</strong>
-            </article>
-            <article className="summary-card">
-              <span className="summary-icon">👥</span>
-              <span className="summary-label">Passengers</span>
-              <strong>{passengers.length}</strong>
-            </article>
-            <article className="summary-card">
-              <span className="summary-icon">⏳</span>
-              <span className="summary-label">Awaiting Approval</span>
-              <strong>{trips.filter((trip) => trip.status === 'scheduled').length}</strong>
-            </article>
-          </div>
-
-          <div className="account-details">
-            <span>Email: {user.email}</span>
-            <span>Role: {user.role.replace('_', ' ')}</span>
-          </div>
+          <div className="dashboard-heading"><div><span className="eyebrow">MANAGE YOUR OPERATIONS</span><h2>{isOperator ? 'Boat Operator Dashboard' : 'Port Officer Dashboard'}</h2></div><span className="role-pill">{user.role.replace('_', ' ')}</span></div>
 
           {error && <p className="error">⚠ {error}</p>}
           {success && <p className="success">{success}</p>}
 
-          <section id="profile" className="feature-panel">
-            <div className="feature-heading">
-              <div>
-                <p className="eyebrow">ACCOUNT SETTINGS</p>
-                <h2 className="section-heading">My Profile</h2>
-                <p className="muted">Update your own account details. Your role cannot be changed here.</p>
-              </div>
-            </div>
-            <form onSubmit={handleProfileSubmit} className="feature-form">
-              <div className="login-field">
-                <label>Full Name</label>
-                <input value={profileName} onChange={(e) => setProfileName(e.target.value)} maxLength="150" required />
-              </div>
-              <div className="login-field">
-                <label>Email Address</label>
-                <input type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} maxLength="150" required />
-              </div>
-              <div className="login-field">
-                <label>Current Password (required only when changing password)</label>
-                <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" />
-              </div>
-              <div className="login-field">
-                <label>New Password (leave blank to keep current password)</label>
-                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength="8" autoComplete="new-password" />
-              </div>
-              <button type="submit">Save Profile</button>
-            </form>
-          </section>
-
-          {isOfficer && (
-            <section id="users" className="feature-panel">
-              <div className="feature-heading">
-                <div>
-                  <p className="eyebrow">PORT OFFICER ONLY</p>
-                  <h2 className="section-heading">User Management</h2>
-                  <p className="muted">Create, update, and remove Boat Operator and Port Officer accounts. You cannot edit or delete your own account here.</p>
-                </div>
-              </div>
-
-              <h3>Create User Account</h3>
-              <form onSubmit={handleCreateUser} className="feature-form user-create-form">
-                <div className="login-field">
-                  <label>Full Name</label>
-                  <input value={newUserName} onChange={(e) => setNewUserName(e.target.value)} maxLength="150" required />
-                </div>
-                <div className="login-field">
-                  <label>Email Address</label>
-                  <input type="email" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} maxLength="150" required />
-                </div>
-                <div className="login-field">
-                  <label>Temporary Password (minimum 8 characters)</label>
-                  <input type="password" value={newUserPassword} onChange={(e) => setNewUserPassword(e.target.value)} minLength="8" required />
-                </div>
-                <div className="login-field">
-                  <label>Role</label>
-                  <select value={newUserRole} onChange={(e) => setNewUserRole(e.target.value)}>
-                    <option value="boat_operator">Boat Operator</option>
-                    <option value="port_officer">Port Officer</option>
-                  </select>
-                </div>
-                <button type="submit">Create Account</button>
-              </form>
-
-              <h3>Registered Users ({managedUsers.length})</h3>
-              {managedUsers.length === 0 ? <p className="muted">No user accounts found.</p> : (
-                <div className="user-list">
-                  {managedUsers.map((account) => (
-                    <article className="user-card" key={account.id}>
-                      {editingUserId === Number(account.id) ? (
-                        <div className="user-edit-grid">
-                          <div className="login-field"><label>Full Name</label><input value={editingUserName} onChange={(e) => setEditingUserName(e.target.value)} required /></div>
-                          <div className="login-field"><label>Email</label><input type="email" value={editingUserEmail} onChange={(e) => setEditingUserEmail(e.target.value)} required /></div>
-                          <div className="login-field"><label>Role</label><select value={editingUserRole} onChange={(e) => setEditingUserRole(e.target.value)}><option value="boat_operator">Boat Operator</option><option value="port_officer">Port Officer</option></select></div>
-                          <div className="login-field"><label>New Password (optional)</label><input type="password" minLength="8" value={editingUserPassword} onChange={(e) => setEditingUserPassword(e.target.value)} placeholder="Leave blank to keep current" /></div>
-                          <div className="actions"><button type="button" onClick={() => saveManagedUser(account.id)}>Save Changes</button><button type="button" className="ghost" onClick={() => setEditingUserId(null)}>Cancel</button></div>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="user-card-info">
-                            <strong>{account.full_name}</strong>
-                            <span>{account.email}</span>
-                            <small>{account.role === 'port_officer' ? 'Port Officer' : 'Boat Operator'}{Number(account.id) === Number(user.id) ? ' · You' : ''}</small>
-                          </div>
-                          {Number(account.id) !== Number(user.id) && <div className="actions"><button type="button" className="ghost" onClick={() => startEditUser(account)}>Edit</button><button type="button" className="danger" onClick={() => deleteManagedUser(account)}>Delete</button></div>}
-                        </>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
           <hr />
 
           {/* BOAT MANAGEMENT */}
-          <h2 id="boats" className="section-heading">Boat Management</h2>
+          <h2 id="boats" className="section-title">Boat Management</h2>
 
           {isOperator && (
             <>
@@ -932,7 +705,7 @@ export default function App() {
           <hr />
 
           {/* TRIP MANAGEMENT */}
-          <h2 id="trips" className="section-heading">Trip Management</h2>
+          <h2 id="trips" className="section-title">Trip Management</h2>
 
           {isOperator && (
             <>
@@ -1026,10 +799,7 @@ export default function App() {
                       Route: {trip.origin} to {trip.destination}
                     </p>
                     <p>
-                      Status:{' '}
-<span className={`status-badge status-${trip.status}`}>
-  {trip.status}
-</span>
+                      Status: <strong>{trip.status}</strong>
                     </p>
                   </div>
 
@@ -1103,7 +873,7 @@ export default function App() {
           <hr />
 
           {/* PASSENGER MANAGEMENT */}
-          <h2 id="passengers" className="section-heading">Passenger Management</h2>
+          <h2 id="passengers" className="section-title">Passenger Management</h2>
 
           {isOperator && (
             <>
@@ -1331,9 +1101,6 @@ export default function App() {
 
           <hr />
 
-          <button type="button" onClick={handleLogout}>
-            Logout
-          </button>
         </section>
       )}
       </main>
