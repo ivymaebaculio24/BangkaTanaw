@@ -1,3 +1,4 @@
+
 const API_BASE = 'https://bangkatanaw.infinityfree.io/api'
 
 async function request(path, options = {}) {
@@ -5,8 +6,8 @@ async function request(path, options = {}) {
 
   try {
     response = await fetch(`${API_BASE}/${path}`, {
-      credentials: 'include',
       ...options,
+      credentials: 'include',
       headers: {
         'Content-Type': 'text/plain;charset=UTF-8',
         ...options.headers,
@@ -18,16 +19,17 @@ async function request(path, options = {}) {
   }
 
   const responseText = await response.text()
-  let data = {}
+  let data
 
   try {
     data = responseText ? JSON.parse(responseText) : {}
   } catch {
+    console.error('Invalid API response:', responseText)
     throw new Error(`Invalid server response (${response.status}).`)
   }
 
   if (!response.ok) {
-    const message = data.error || data.message
+    const message = data?.error || data?.message
 
     throw new Error(
       typeof message === 'string'
