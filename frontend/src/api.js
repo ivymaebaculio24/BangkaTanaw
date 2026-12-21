@@ -6,14 +6,15 @@ async function request(path, options = {}) {
   try {
     response = await fetch(`${API_BASE}/${path}`, {
       credentials: 'include',
+      ...options,
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'text/plain;charset=UTF-8',
         ...options.headers,
       },
-      ...options,
     })
-  } catch {
-    throw new Error('Cannot connect to the server. Check your internet connection.')
+  } catch (error) {
+    console.error('API connection error:', error)
+    throw new Error('Cannot connect to the server. Please try again.')
   }
 
   const responseText = await response.text()
