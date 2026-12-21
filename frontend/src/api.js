@@ -1,9 +1,8 @@
 
-// One place for all calls to your PHP API.
-// Always use relative paths starting with /api/.
+const API_BASE = 'https://bangkatanaw.infinityfree.io/api'
 
 async function request(path, options = {}) {
-  const res = await fetch(`/api/${path}`, {
+  const res = await fetch(`${API_BASE}/${path}`, {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -15,7 +14,11 @@ async function request(path, options = {}) {
   const data = await res.json().catch(() => ({}))
 
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`)
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : `Request failed (${res.status})`
+    )
   }
 
   return data
@@ -23,21 +26,15 @@ async function request(path, options = {}) {
 
 export const api = {
   get: (path) => request(path),
-
-  post: (path, body) =>
-    request(path, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-
-  put: (path, body) =>
-    request(path, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    }),
-
-  del: (path) =>
-    request(path, {
-      method: 'DELETE',
-    }),
+  post: (path, body) => request(path, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  }),
+  put: (path, body) => request(path, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  }),
+  del: (path) => request(path, {
+    method: 'DELETE',
+  }),
 }
