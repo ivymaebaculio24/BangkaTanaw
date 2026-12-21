@@ -123,26 +123,35 @@ export default function App() {
     }
   }
 
-  // Login
-  async function handleLogin(e) {
-    e.preventDefault()
-    setError('')
-    setSubmitting(true)
+// Login
+async function handleLogin(e) {
+  e.preventDefault()
+  setError('')
+  setSubmitting(true)
 
-    try {
-      const result = await api.post('login.php', {
-        email,
-        password
-      })
+  try {
+    const result = await api.post('login.php', {
+      email,
+      password,
+    })
 
-      setUser(result.user)
-      setPassword('')
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setSubmitting(false)
+    if (!result || !result.user) {
+      throw new Error('Login failed: No user information returned by the server.')
     }
+
+    setUser(result.user)
+    setPassword('')
+  } catch (e) {
+    const message =
+      typeof e?.message === 'string'
+        ? e.message
+        : 'Login failed. Please try again.'
+
+    setError(message)
+  } finally {
+    setSubmitting(false)
   }
+}
 
   // Logout
   async function handleLogout() {
