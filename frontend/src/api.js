@@ -1,6 +1,4 @@
-
 const API_BASE = 'https://bangkatanaw.infinityfree.io/api'
-
 async function request(path, options = {}) {
   let response
 
