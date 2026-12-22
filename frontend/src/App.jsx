@@ -20,8 +20,6 @@ export default function App() {
   // Login
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-
-  // Quick demo login buttons for instructor testing
   function fillPortOfficer() {
     setEmail('officer@bangkatanaw.com')
     setPassword('Port@12345')
@@ -567,26 +565,7 @@ async function handleLogin(e) {
                 required
               />
             </div>
-
-            <div className="demo-login">
-              <p>Quick Demo Login</p>
-              <button
-                type="button"
-                className="ghost"
-                onClick={fillPortOfficer}
-              >
-                Port Officer Demo
-              </button>
-              <button
-                type="button"
-                className="ghost"
-                onClick={fillBoatOperator}
-              >
-                Boat Operator Demo
-              </button>
-            </div>
-
-            {error && <p className="error">{error}</p>}
+{error && <p className="error">{error}</p>}
 
             <button type="submit" disabled={submitting}>
               {submitting ? 'Logging in...' : 'Login'}
